@@ -163,6 +163,39 @@ async def create_order(user_id: int, name: str, phone: str, address: str) -> int
         return order_id
 
 
+async def create_order_from_items(
+    user_id: int, items: list[tuple[int, int]], name: str, phone: str, address: str,
+    free_shipping_from: int = 10000, shipping_fee: int = 500,
+) -> int | None:
+    """Create an order from (product_id, qty) pairs sent by the Mini App.
+    Prices are always taken from the database, never from the client. Returns None if nothing valid."""
+    async with _connect() as db:
+        rows = []
+        for product_id, qty in items:
+            cur = await db.execute("SELECT name, price_cents FROM products WHERE id = ?", (product_id,))
+            p = await cur.fetchone()
+            if p is not None and 1 <= qty <= 99:
+                rows.append((p["name"], p["price_cents"], qty))
+        if not rows:
+            return None
+        subtotal = sum(price * qty for _, price, qty in rows)
+        shipping_cents = 0 if subtotal >= free_shipping_from else shipping_fee
+        total = subtotal + shipping_cents
+        cur = await db.execute(
+            "INSERT INTO orders (user_id, name, phone, address, total_cents) VALUES (?, ?, ?, ?, ?)",
+            (user_id, name, phone, address, total),
+        )
+        order_id = cur.lastrowid
+        await db.executemany(
+            "INSERT INTO order_items VALUES (?, ?, ?, ?)",
+            [(order_id, n, price, qty) for n, price, qty in rows],
+        )
+        if shipping_cents:
+            await db.execute("INSERT INTO order_items VALUES (?, ?, ?, ?)", (order_id, "Delivery", shipping_cents, 1))
+        await db.commit()
+        return order_id
+
+
 async def order(order_id: int) -> aiosqlite.Row | None:
     async with _connect() as db:
         cur = await db.execute("SELECT * FROM orders WHERE id = ?", (order_id,))

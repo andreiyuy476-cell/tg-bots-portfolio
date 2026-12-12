@@ -7,6 +7,7 @@ buttons (Confirmed / Shipped / Cancelled); the client is notified of each change
 Run:  python shop_bot/bot.py
 """
 import asyncio
+import json
 import logging
 import os
 import re
@@ -29,6 +30,7 @@ from aiogram.types import (
     KeyboardButton,
     Message,
     ReplyKeyboardMarkup,
+    WebAppInfo,
 )
 from aiogram.utils.keyboard import InlineKeyboardBuilder
 from dotenv import load_dotenv
@@ -42,10 +44,13 @@ load_dotenv(Path(__file__).resolve().parent.parent / ".env")
 TOKEN = os.getenv("SHOP_BOT_TOKEN", "").strip()
 _admin = os.getenv("ADMIN_ID", "").strip()
 ADMIN_ID = int(_admin) if _admin.isdigit() else 0
+# Link to the shop Mini App (docs/shop on GitHub Pages). Empty = chat-only shop.
+WEBAPP_URL = os.getenv("SHOP_WEBAPP_URL", "").strip()
 
 STORE_NAME = "Urban Style Store"
 
 BTN_CATALOG = "🛍 Catalog"
+BTN_SHOP_APP = "✨ Open the store"
 BTN_CART = "🛒 Cart"
 BTN_ORDERS = "📦 My orders"
 BTN_CANCEL = "❌ Cancel"
@@ -84,7 +89,9 @@ def money(cents: int) -> str:
 
 def main_menu() -> ReplyKeyboardMarkup:
     return ReplyKeyboardMarkup(
-        keyboard=[
+        keyboard=(
+            [[KeyboardButton(text=BTN_SHOP_APP, web_app=WebAppInfo(url=WEBAPP_URL))]] if WEBAPP_URL else []
+        ) + [
             [KeyboardButton(text=BTN_CATALOG), KeyboardButton(text=BTN_CART)],
             [KeyboardButton(text=BTN_ORDERS)],
         ],
@@ -429,6 +436,42 @@ async def cb_set_status(call: CallbackQuery, bot: Bot) -> None:
         await bot.send_message(o["user_id"], STATUS_MESSAGES[status].format(id=order_id))
     except TelegramAPIError as e:
         logging.warning("Could not notify client: %s", e)
+
+
+# ---------------------------------------------------------------------------
+# Order sent from the Mini App (tg.sendData). Prices are re-checked from the DB.
+# ---------------------------------------------------------------------------
+@router.message(F.web_app_data)
+async def order_from_webapp(message: Message, state: FSMContext, bot: Bot) -> None:
+    await state.clear()
+    try:
+        data = json.loads(message.web_app_data.data)
+        items = [(int(pid), int(qty)) for pid, qty in data["items"]][:50]
+        name = str(data["name"]).strip()
+        phone = str(data["phone"]).strip()
+        address = str(data["address"]).strip()
+    except (ValueError, KeyError, TypeError):
+        await message.answer("Sorry, the order could not be read. Please try again.", reply_markup=main_menu())
+        return
+    if not (2 <= len(name) <= 50 and PHONE_RE.match(phone) and 5 <= len(address) <= 200):
+        await message.answer("Please check your name, phone and address and try again.", reply_markup=main_menu())
+        return
+
+    order_id = await db.create_order_from_items(message.from_user.id, items, name, phone, address)
+    if order_id is None:
+        await message.answer("Your cart was empty — nothing to order.", reply_markup=main_menu())
+        return
+
+    text = await order_text(order_id)
+    await message.answer(
+        f"🎉 <b>Thank you! Your order is placed.</b>\n\n{text}\n\nWe'll message you here when the status changes.",
+        reply_markup=main_menu(),
+    )
+    if ADMIN_ID:
+        try:
+            await bot.send_message(ADMIN_ID, f"🔔 <b>New order (Mini App)!</b>\n\n{text}", reply_markup=admin_status_kb(order_id))
+        except TelegramAPIError as e:
+            logging.warning("Could not notify admin: %s", e)
 
 
 @router.message()
