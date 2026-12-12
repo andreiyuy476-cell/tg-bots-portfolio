@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Sharp Cut — Book a chair</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://images.unsplash.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,500;62..125,700;62..125,800;62..125,900&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* ================= Tokens: night navy + electric lime ================= */
+:root{
+  --night:#0B1029; --navy:#121A3E; --navy-2:#1A2453; --line:rgba(255,255,255,.12);
+  --white:#FFFFFF; --muted:#A3A9CF; --lime:#D6F94B; --lime-ink:#0B1029;
+  --display:"Archivo",Impact,sans-serif; --body:"Manrope",system-ui,sans-serif;
+  --ease:cubic-bezier(.22,.9,.25,1.02);
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{background:var(--night)}
+body{font:400 16px/1.5 var(--body);color:var(--white);min-height:100vh;overflow-x:hidden;-webkit-font-smoothing:antialiased}
+button,input{font:inherit;color:inherit;border:0;background:none}
+button{cursor:pointer}
+img{display:block;max-width:100%}
+:focus-visible{outline:2px solid var(--lime);outline-offset:3px}
+
+/* Display type: heavy, wide, uppercase — the signature of the page */
+.mega{font-family:var(--display);font-weight:900;font-stretch:112%;text-transform:uppercase;letter-spacing:-.01em;line-height:.95}
+.lime{color:var(--lime)}
+.kicker{display:flex;align-items:center;gap:10px;font:700 11.5px/1.2 var(--body);letter-spacing:.14em;text-transform:uppercase;color:var(--white)}
+.kicker::before{content:"";width:26px;height:2px;background:var(--lime);flex:0 0 auto}
+
+/* ================= Screens ================= */
+.screen{position:absolute;inset:0 0 auto 0;min-height:100vh;padding-bottom:calc(120px + env(safe-area-inset-bottom));
+  opacity:0;pointer-events:none;transform:translateX(36px);transition:opacity .35s ease,transform .5s var(--ease)}
+.screen:not(.active){height:100vh;overflow:hidden}
+.screen.active{opacity:1;pointer-events:auto;transform:none;position:relative}
+.screen.left{transform:translateX(-36px)}
+.wrap{padding:0 20px}
+
+/* ================= Header ================= */
+.header{position:absolute;top:0;left:0;right:0;z-index:4;display:flex;justify-content:space-between;align-items:center;padding:16px 20px}
+.brand{display:flex;align-items:center;gap:10px}
+.brand .mark{width:38px;height:38px;border-radius:50%;background:var(--white);color:var(--night);display:grid;place-items:center;font:900 15px/1 var(--display);font-stretch:90%}
+.brand b{font:800 17px/.95 var(--display);font-stretch:118%;text-transform:uppercase;letter-spacing:.02em}
+.brand small{display:block;font:600 9.5px/1 var(--body);letter-spacing:.32em;text-transform:uppercase;color:var(--muted);margin-top:3px}
+.status{display:flex;align-items:center;gap:7px;font-size:12.5px;font-weight:700;padding:8px 12px;border-radius:99px;background:rgba(11,16,41,.55);border:1px solid var(--line);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.status::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--lime);animation:ping 2s infinite}
+@keyframes ping{0%{box-shadow:0 0 0 0 rgba(214,249,75,.6)}70%,100%{box-shadow:0 0 0 8px rgba(214,249,75,0)}}
+
+/* ================= Hero ================= */
+.hero{position:relative;min-height:100svh;min-height:100vh;display:flex;flex-direction:column;justify-content:flex-end;padding:96px 20px 28px;overflow:hidden;isolation:isolate}
+.hero-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2;transform:scale(1.06);animation:kb 18s ease-in-out infinite alternate}
+@keyframes kb{to{transform:scale(1.16) translate(-10px,-12px)}}
+.hero::after{content:"";position:absolute;inset:0;z-index:-1;background:
+  linear-gradient(180deg,rgba(11,16,41,.55) 0%,rgba(11,16,41,.25) 30%,rgba(11,16,41,.82) 62%,var(--night) 100%)}
+.coords{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;font:600 11px/1.4 var(--body);letter-spacing:.06em;color:rgba(255,255,255,.75);margin-bottom:18px}
+.coords b{color:var(--white);font-weight:800;letter-spacing:.12em}
+.hero h1{font-size:clamp(40px,12.4vw,64px);margin:16px 0 16px}
+.hero p{color:rgba(255,255,255,.82);max-width:34ch;font-size:15.5px}
+.actions{display:flex;gap:10px;margin-top:22px}
+.btn{height:54px;padding:0 22px;border-radius:99px;font:800 13px/1 var(--body);letter-spacing:.06em;text-transform:uppercase;display:inline-flex;align-items:center;justify-content:center;gap:10px;transition:transform .2s var(--ease)}
+.btn:active{transform:scale(.96)}
+.btn-lime{background:var(--lime);color:var(--lime-ink);flex:1}
+.btn-ghost{border:1.5px solid rgba(255,255,255,.4);color:var(--white)}
+.figures{display:grid;grid-template-columns:repeat(3,1fr);margin-top:26px;border-top:1px solid var(--line)}
+.figures div{padding:14px 0 0}
+.figures div+div{padding-left:14px;border-left:1px solid var(--line)}
+.figures b{display:block;font:900 26px/1 var(--display);font-stretch:110%}
+.figures small{font-size:12px;color:var(--muted)}
+
+/* Ticker band */
+.band{background:var(--lime);color:var(--lime-ink);overflow:hidden;transform:rotate(-2deg);margin:18px -12px 0;padding:12px 0}
+.band .run{display:flex;gap:28px;width:max-content;animation:run 22s linear infinite;font:900 18px/1 var(--display);font-stretch:118%;text-transform:uppercase;white-space:nowrap}
+.band .run span::after{content:"✦";margin-left:28px}
+@keyframes run{to{transform:translateX(-50%)}}
+
+/* ================= Sections ================= */
+.section{padding:44px 20px 0}
+.section h2{font-size:clamp(30px,9vw,42px);margin:14px 0 10px}
+.section .lead{color:var(--muted);font-size:15px;max-width:36ch}
+
+/* Services: a numbered list in a white panel, like a menu board */
+.panel{margin-top:22px;background:var(--white);color:var(--night);border-radius:28px;padding:6px 18px}
+.svc-row{width:100%;display:grid;grid-template-columns:30px 1fr auto 26px;align-items:center;gap:10px;text-align:left;padding:18px 0;border-bottom:1px dashed rgba(11,16,41,.18);transition:padding .25s var(--ease)}
+.svc-row:last-child{border-bottom:0}
+.svc-row:active{padding-left:6px}
+.svc-row .n{font:800 12px/1 var(--body);color:#5560A3}
+.svc-row .t{font:800 17px/1.15 var(--display);font-stretch:104%}
+.svc-row .t small{display:block;font:500 12.5px/1.3 var(--body);color:#6A7090;margin-top:4px}
+.svc-row .pr{font:900 19px/1 var(--display);font-stretch:110%}
+.svc-row .ar{width:26px;height:26px;border-radius:50%;border:1.5px solid var(--night);display:grid;place-items:center;font-size:13px;transition:background .2s,color .2s}
+.svc-row:hover .ar{background:var(--night);color:var(--lime)}
+.svc-row .hot{display:inline-block;font:800 10px/1 var(--body);letter-spacing:.08em;text-transform:uppercase;background:var(--lime);color:var(--lime-ink);padding:4px 7px;border-radius:99px;margin-left:6px;vertical-align:3px}
+
+/* Barbers */
+.scroller{display:flex;gap:12px;overflow-x:auto;margin:22px -20px 0;padding:0 20px 6px;scroll-snap-type:x mandatory;scrollbar-width:none}
+.scroller::-webkit-scrollbar{display:none}
+.barber{flex:0 0 72%;scroll-snap-align:start;position:relative;border-radius:26px;overflow:hidden;aspect-ratio:4/5;isolation:isolate}
+.barber img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2;filter:grayscale(.15) contrast(1.05)}
+.barber::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,transparent 40%,rgba(11,16,41,.92))}
+.barber .info{position:absolute;left:16px;right:16px;bottom:16px}
+.barber b{display:block;font:900 26px/1 var(--display);font-stretch:112%;text-transform:uppercase}
+.barber small{color:rgba(255,255,255,.8);font-size:13.5px}
+.barber .rate{position:absolute;top:14px;left:14px;background:var(--lime);color:var(--lime-ink);font:800 13px/1 var(--body);padding:7px 10px;border-radius:99px}
+
+/* Gallery */
+.gallery{display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:120px;gap:10px;margin-top:22px}
+.gallery figure{position:relative;border-radius:20px;overflow:hidden}
+.gallery figure:nth-child(1){grid-row:span 2}
+.gallery figure:nth-child(4){grid-column:span 2}
+.gallery img{width:100%;height:100%;object-fit:cover;transition:transform .6s var(--ease)}
+.gallery figure:hover img{transform:scale(1.06)}
+.gallery figcaption{position:absolute;left:10px;bottom:10px;font:700 11px/1 var(--body);letter-spacing:.1em;text-transform:uppercase;background:rgba(11,16,41,.7);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);padding:6px 9px;border-radius:99px}
+
+/* Reviews */
+.marquee{overflow:hidden;margin:22px -20px 0;-webkit-mask:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent);mask:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent)}
+.track{display:flex;gap:12px;width:max-content;animation:run 40s linear infinite}
+.marquee:active .track{animation-play-state:paused}
+.review{width:260px;background:var(--navy);border:1px solid var(--line);border-radius:22px;padding:16px}
+.review .stars{color:var(--lime);letter-spacing:3px;font-size:13px}
+.review p{font-size:14.5px;margin:8px 0 12px;line-height:1.45}
+.review .who{font-size:13px;font-weight:700}
+.review .who small{color:var(--muted);font-weight:500}
+
+/* Visit */
+.visit{margin:44px 20px 0;border-radius:28px;background:var(--navy);border:1px solid var(--line);padding:22px;position:relative;overflow:hidden}
+.visit::after{content:"";position:absolute;right:-50px;top:-50px;width:160px;height:160px;border-radius:50%;background:var(--lime);opacity:.14;filter:blur(20px)}
+.visit h3{font-size:24px;margin:12px 0 8px}
+.visit p{color:var(--muted);font-size:14px}
+.visit .btn{margin-top:16px;width:100%}
+
+/* ================= Booking screens ================= */
+.bhead{display:flex;align-items:center;gap:12px;padding:16px 20px 0}
+.back{width:44px;height:44px;border-radius:50%;border:1.5px solid var(--line);display:grid;place-items:center;font-size:18px;flex:0 0 auto}
+.in-tg .back{display:none}
+.steps{display:flex;gap:6px;flex:1}
+.steps i{flex:1;height:4px;border-radius:9px;background:var(--line);position:relative;overflow:hidden}
+.steps i::after{content:"";position:absolute;inset:0;background:var(--lime);transform:scaleX(0);transform-origin:left;transition:transform .6s var(--ease)}
+.steps i.on::after{transform:scaleX(1)}
+.btitle{padding:22px 20px 0}
+.btitle h2{font-size:clamp(34px,10vw,46px);margin-top:12px}
+
+.chosen{margin:20px 20px 0;display:flex;align-items:center;gap:12px;background:var(--navy);border:1px solid var(--line);border-radius:22px;padding:8px}
+.chosen img{width:56px;height:56px;border-radius:16px;object-fit:cover}
+.chosen b{display:block;font:800 16px/1.15 var(--display);font-stretch:104%}
+.chosen small{color:var(--muted);font-size:13px}
+.chosen .p{margin-left:auto;margin-right:10px;font:900 20px/1 var(--display);color:var(--lime)}
+
+.label{padding:24px 20px 12px;font:700 11.5px/1 var(--body);letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.pick{display:flex;gap:12px;overflow-x:auto;padding:2px 20px 4px;scrollbar-width:none}
+.pick::-webkit-scrollbar,.week::-webkit-scrollbar{display:none}
+.pb{flex:0 0 auto;width:74px;display:flex;flex-direction:column;align-items:center;gap:8px}
+.pb .av{width:66px;height:66px;border-radius:50%;padding:3px;border:2px solid var(--line);transition:border-color .2s,transform .25s var(--ease)}
+.pb .av img,.pb .av span{width:100%;height:100%;border-radius:50%;object-fit:cover;display:grid;place-items:center}
+.pb .av span{background:var(--navy-2);font-size:24px}
+.pb small{font-size:12.5px;font-weight:700;color:var(--muted)}
+.pb.sel .av{border-color:var(--lime);transform:scale(1.05)}
+.pb.sel small{color:var(--lime)}
+
+.week{display:flex;gap:8px;overflow-x:auto;padding:2px 20px 4px;scrollbar-width:none}
+.day{flex:0 0 64px;height:84px;border-radius:20px;border:1.5px solid var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;transition:background .2s,border-color .2s,color .2s}
+.day .wd{font:700 11px/1 var(--body);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.day .num{font:900 24px/1 var(--display);font-stretch:110%}
+.day.sel{background:var(--lime);border-color:var(--lime);color:var(--lime-ink)}
+.day.sel .wd{color:rgba(11,16,41,.65)}
+.day[disabled]{opacity:.3}
+
+.periods{padding:0 20px}
+.ptitle{font:700 11.5px/1 var(--body);letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin:22px 0 12px}
+.slots{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.slot{height:52px;border-radius:16px;background:var(--navy);border:1px solid var(--line);font:800 17px/1 var(--display);font-stretch:108%;transition:background .2s,color .2s,transform .2s var(--ease);position:relative}
+.slot:active{transform:scale(.95)}
+.slot.sel{background:var(--white);color:var(--night);border-color:var(--white)}
+.slot.hot::after{content:"Soonest";position:absolute;top:-8px;left:50%;transform:translateX(-50%);font:800 9px/1 var(--body);letter-spacing:.08em;text-transform:uppercase;background:var(--lime);color:var(--lime-ink);padding:3px 6px;border-radius:99px}
+.empty{margin:10px 20px 0;padding:30px 20px;text-align:center;border:1px dashed var(--line);border-radius:22px;color:var(--muted)}
+
+/* Ticket */
+.ticket{margin:22px 20px 0;position:relative;border-radius:26px;overflow:hidden;isolation:isolate;
+  -webkit-mask:radial-gradient(circle 13px at 0 66%,transparent 98%,#000) left/51% 100% no-repeat,radial-gradient(circle 13px at 100% 66%,transparent 98%,#000) right/51% 100% no-repeat;
+          mask:radial-gradient(circle 13px at 0 66%,transparent 98%,#000) left/51% 100% no-repeat,radial-gradient(circle 13px at 100% 66%,transparent 98%,#000) right/51% 100% no-repeat}
+.ticket>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2}
+.ticket::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(150deg,rgba(11,16,41,.55),rgba(11,16,41,.92))}
+.tk-top{display:flex;align-items:center;gap:14px;padding:22px 20px}
+.tk-top .bimg{width:56px;height:56px;border-radius:50%;object-fit:cover;border:2px solid var(--lime)}
+.tk-top .name{font:900 21px/1.05 var(--display);font-stretch:108%;text-transform:uppercase}
+.tk-top .min{font-size:13.5px;color:rgba(255,255,255,.8);margin-top:5px}
+.tk-bottom{border-top:2px dashed rgba(255,255,255,.35);padding:16px 20px 20px;display:grid;grid-template-columns:1.35fr 1fr auto;gap:10px}
+.tk-bottom small{display:block;font:700 10.5px/1 var(--body);letter-spacing:.12em;text-transform:uppercase;color:rgba(255,255,255,.7);margin-bottom:6px}
+.tk-bottom b{font:800 17px/1.1 var(--display);font-stretch:104%}
+.tk-bottom .price{color:var(--lime)}
+
+.form{padding:20px 20px 0;display:grid;gap:10px}
+.field{display:flex;align-items:center;gap:10px;background:var(--navy);border:1.5px solid var(--line);border-radius:20px;padding:12px 16px;transition:border-color .2s}
+.field:focus-within{border-color:var(--lime)}
+.field label{flex:1}
+.field small{display:block;font:700 10.5px/1 var(--body);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+.field input{width:100%;outline:none;font-size:17px;font-weight:600}
+.field input::placeholder{color:rgba(163,169,207,.5)}
+.use-num{padding:10px 12px;border-radius:99px;border:1.5px solid var(--lime);color:var(--lime);font:800 11.5px/1 var(--body);letter-spacing:.06em;text-transform:uppercase;white-space:nowrap}
+.perks{display:grid;gap:8px;margin-top:8px}
+.perks span{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--muted)}
+.perks span::before{content:"✓";width:22px;height:22px;border-radius:50%;background:rgba(214,249,75,.15);color:var(--lime);display:grid;place-items:center;font-size:12px;font-weight:800}
+
+/* Done */
+.done{min-height:80vh;display:flex;flex-direction:column;justify-content:center;padding:0 20px}
+.done .check{width:96px;height:96px;border-radius:50%;background:var(--lime);color:var(--lime-ink);display:grid;place-items:center;font-size:44px;font-weight:900;animation:pop .7s var(--ease) both}
+@keyframes pop{from{transform:scale(.2) rotate(-30deg);opacity:0}}
+.done h2{font-size:clamp(40px,12vw,58px);margin-top:26px}
+.done p{color:var(--muted);margin-top:12px}
+
+/* Bottom CTA (outside Telegram; in Telegram the native button is used) */
+.bar{position:fixed;left:0;right:0;bottom:0;z-index:6;padding:14px 20px calc(16px + env(safe-area-inset-bottom));background:linear-gradient(to top,var(--night) 55%,rgba(11,16,41,0));transition:transform .4s var(--ease)}
+.bar.hidden{transform:translateY(120%)}
+.cta{width:100%;height:60px;border-radius:99px;background:var(--navy-2);color:var(--muted);font:800 14px/1 var(--body);letter-spacing:.08em;text-transform:uppercase;transition:background .25s,color .25s,transform .2s var(--ease)}
+.cta.ready{background:var(--lime);color:var(--lime-ink)}
+.cta:active:not(:disabled){transform:scale(.97)}
+.in-tg .bar{display:none}
+
+/* One orchestrated load moment: the hero assembles itself */
+.intro .hero .coords,.intro .hero .kicker,.intro .hero h1 .ln,.intro .hero p,.intro .hero .actions,.intro .hero .figures{animation:rise .9s var(--ease) both}
+.hero h1 .ln{display:block}
+.intro .hero .kicker{animation-delay:.08s}
+.intro .hero h1 .ln:nth-child(1){animation-delay:.14s}.intro .hero h1 .ln:nth-child(2){animation-delay:.22s}.intro .hero h1 .ln:nth-child(3){animation-delay:.30s}
+.intro .hero p{animation-delay:.40s}.intro .hero .actions{animation-delay:.48s}.intro .hero .figures{animation-delay:.56s}
+@keyframes rise{from{opacity:0;transform:translateY(30px)}}
+/* Sections reveal as they scroll in */
+.reveal{opacity:0;transform:translateY(26px);transition:opacity .8s ease,transform .8s var(--ease)}
+.reveal.seen{opacity:1;transform:none}
+
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.reveal{opacity:1;transform:none}}
+</style>
+</head>
+<body class="intro">
+
+<!-- ================= HOME ================= -->
+<section class="screen active" id="home" aria-label="Sharp Cut barbershop">
+  <header class="header">
+    <div class="brand"><span class="mark">SC</span><div><b>Sharp Cut</b><small>Barbershop</small></div></div>
+    <div class="status">Open · till 19:00</div>
+  </header>
+
+  <div class="hero">
+    <img class="hero-img" id="heroImg" alt="">
+    <div class="coords"><b>DOWNTOWN</b><span>40.7128° N · 74.0060° W</span><b>ELM ST 12</b><span>Mon–Sun · 10:00–19:00</span></div>
+    <div class="kicker">Sharp Cut · barbershop · since 2016</div>
+    <h1 class="mega"><span class="ln">Sharp cuts</span><span class="ln lime">in 30 seconds</span><span class="ln">no calls, no queue</span></h1>
+    <p>Pick a service, a barber and a free time right here in Telegram. We'll remind you before the visit.</p>
+    <div class="actions">
+      <button class="btn btn-lime" id="heroBook">Book a chair</button>
+      <button class="btn btn-ghost" id="heroWork">Our work</button>
+    </div>
+    <div class="figures">
+      <div><b data-count="1200" data-suffix="+">0</b><small>clients</small></div>
+      <div><b data-count="4.9" data-dec="1">0</b><small>rating</small></div>
+      <div><b data-count="8" data-suffix=" yrs">0</b><small>on Elm St</small></div>
+    </div>
+  </div>
+
+  <div class="band" aria-hidden="true"><div class="run" id="band"></div></div>
+
+  <div class="section reveal" id="services">
+    <div class="kicker">Services</div>
+    <h2 class="mega">Cuts, beards <span class="lime">and shaves</span></h2>
+    <p class="lead">Fixed prices, no surprises. Tap a service to book it.</p>
+    <div class="panel" id="svcList"></div>
+  </div>
+
+  <div class="section reveal">
+    <div class="kicker">The team</div>
+    <h2 class="mega">Meet your barber</h2>
+    <div class="scroller" id="barbers"></div>
+  </div>
+
+  <div class="section reveal" id="work">
+    <div class="kicker">Portfolio</div>
+    <h2 class="mega">Fresh cuts <span class="lime">this week</span></h2>
+    <div class="gallery" id="gallery"></div>
+  </div>
+
+  <div class="section reveal">
+    <div class="kicker">Reviews · 4.9 / 5</div>
+    <h2 class="mega">Clients say</h2>
+    <div class="marquee"><div class="track" id="reviews"></div></div>
+  </div>
+
+  <div class="visit reveal">
+    <div class="kicker">Visit us</div>
+    <h3 class="mega">Elm Street 12, Downtown</h3>
+    <p>2 minutes from Central station. Free parking for clients. Coffee is on the house.</p>
+    <button class="btn btn-lime" id="visitBook">Book a chair</button>
+  </div>
+</section>
+
+<!-- ================= WHEN ================= -->
+<section class="screen" id="when" aria-label="Barber, day and time">
+  <div class="bhead"><button class="back" data-back aria-label="Back">←</button><div class="steps"><i class="on"></i><i class="on"></i><i></i></div></div>
+  <div class="btitle"><div class="kicker">Step 2 of 3</div><h2 class="mega">Pick your <span class="lime">time</span></h2></div>
+  <div class="chosen" id="chosen"></div>
+  <div class="label">Barber</div>
+  <div class="pick" id="pickBarber"></div>
+  <div class="label">Day</div>
+  <div class="week" id="week"></div>
+  <div id="slots"></div>
+</section>
+
+<!-- ================= DETAILS ================= -->
+<section class="screen" id="details" aria-label="Your details">
+  <div class="bhead"><button class="back" data-back aria-label="Back">←</button><div class="steps"><i class="on"></i><i class="on"></i><i class="on"></i></div></div>
+  <div class="btitle"><div class="kicker">Step 3 of 3</div><h2 class="mega">Almost <span class="lime">there</span></h2></div>
+  <div class="ticket" id="ticket"></div>
+  <div class="form">
+    <div class="field"><label><small>Your name</small><input id="name" maxlength="50" autocomplete="given-name" placeholder="Alex"></label></div>
+    <div class="field"><label><small>Phone</small><input id="phone" type="tel" maxlength="20" autocomplete="tel" placeholder="+1 555 123 4567"></label>
+      <button class="use-num" id="useNum" type="button" hidden>Use mine</button></div>
+    <div class="perks"><span>Free cancellation in the bot</span><span>Reminder in Telegram before the visit</span><span>Pay at the shop, cash or card</span></div>
+  </div>
+</section>
+
+<!-- ================= DONE (preview only; in Telegram the app closes) ================= -->
+<section class="screen" id="done" aria-label="Booked">
+  <div class="done"><div class="check">✓</div><h2 class="mega">You're <span class="lime">booked</span></h2><p id="doneText"></p></div>
+</section>
+
+<div class="bar hidden" id="bar"><button class="cta" id="cta" disabled>Continue</button></div>
+
+<script>
+/* ================= Content (services kept in sync with barber_bot/bot.py) ================= */
+const IMG = (id, w = 600) => `https://images.unsplash.com/photo-${id}?w=${w}&q=72&auto=format&fit=crop`;
+const SERVICES = [
+  { id: 1, name: "Classic haircut", price: 25, min: 45, note: "Scissors and clipper, wash, styling", img: "1622286342621-4bd786c2447c" },
+  { id: 3, name: "Haircut + beard", price: 35, min: 60, note: "The full service", img: "1567894340315-735d7c361db0", hot: true },
+  { id: 2, name: "Beard trim",      price: 15, min: 30, note: "Shape-up, line-up, beard oil", img: "1532710093739-9470acff878f" },
+  { id: 5, name: "Hot towel shave", price: 20, min: 30, note: "Straight razor and hot towels", img: "1596728325488-58c87691e9af" },
+  { id: 4, name: "Kids haircut",    price: 18, min: 30, note: "For gentlemen under 12", img: "1605497788044-5a32c7078486" },
+];
+const BARBERS = [
+  { name: "Marco", role: "Fades and skin fades · 9 years", rate: "★ 4.9", img: "1500648767791-00dcc994a43e" },
+  { name: "Dante", role: "Beards and razor shaves · 7 years", rate: "★ 5.0", img: "1507003211169-0a1dd7228f2d" },
+  { name: "Leo",   role: "Classic scissor cuts · 5 years", rate: "★ 4.8", img: "1506794778202-cad84cf45f1d" },
+];
+const GALLERY = [
+  ["1599351431202-1e0f0137899a", "Skin fade"], ["1622287162716-f311baa1a2b8", "Taper"], ["1503951914875-452162b0f3f1", "Hot shave"],
+  ["1493256338651-d82f7acb2b38", "Clipper work"], ["1517832606299-7ae9b720a186", "Beard sculpt"], ["1621605815971-fbc98d665033", "Our tools"],
+];
+const REVIEWS = [
+  ["James", "Marco", "Best fade I've had in years. Booked in 20 seconds from Telegram."],
+  ["Olivia", "Leo", "Took my son for his first haircut. Patient, fun, great result."],
+  ["Daniel", "Dante", "The hot towel shave is pure luxury. Coming back every month."],
+  ["Mike", "Marco", "No waiting, no calls. I pick a time and just show up."],
+  ["Chris", "Leo", "Clean, friendly place and the coffee is on the house."],
+];
+const OPEN = 10, CLOSE = 19, DAYS = 7;
+const PERIODS = [["Morning", 10, 12], ["Afternoon", 12, 17], ["Evening", 17, 19]];
+
+/* The bot passes taken slots in the link: ?busy=2026-12-13T10,2026-12-13T14 */
+const busy = new Set((new URLSearchParams(location.search).get("busy") || "").split(",").filter(Boolean));
+
+const tg = window.Telegram && window.Telegram.WebApp;
+const inTG = !!(tg && tg.initData);
+const $ = (id) => document.getElementById(id);
+const state = { service: null, barber: "Any", day: null, time: null, screen: "home" };
+
+/* ================= Helpers ================= */
+const pad = (n) => String(n).padStart(2, "0");
+const iso = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const tap = (s = "light") => inTG && tg.HapticFeedback.impactOccurred(s);
+const svc = () => SERVICES.find((s) => s.id === state.service);
+const fmtDay = (d) => new Date(d + "T00:00").toLocaleDateString("en-US", { weekday: "short", day: "numeric", month: "short" });
+function freeHours(dIso) {
+  const now = new Date(), today = dIso === iso(now), out = [];
+  for (let h = OPEN; h < CLOSE; h++) {
+    if (busy.has(`${dIso}T${pad(h)}`)) continue;   // taken: not shown
+    if (today && h <= now.getHours()) continue;     // already past: not shown
+    out.push(h);
+  }
+  return out;
+}
+
+/* ================= Navigation ================= */
+const ORDER = ["home", "when", "details", "done"];
+function go(name) {
+  const to = ORDER.indexOf(name);
+  document.body.classList.remove("intro");
+  document.querySelectorAll(".screen").forEach((s) => {
+    s.classList.toggle("active", s.id === name);
+    s.classList.toggle("left", ORDER.indexOf(s.id) < to);
+  });
+  state.screen = name; window.scrollTo({ top: 0 });
+  if (inTG) (name === "when" || name === "details") ? tg.BackButton.show() : tg.BackButton.hide();
+  if (name === "when") renderWhen();
+  if (name === "details") renderDetails();
+  updateCta(); tap("soft");
+}
+function back() { go(state.screen === "details" ? "when" : "home"); }
+document.querySelectorAll("[data-back]").forEach((b) => b.addEventListener("click", back));
+const toServices = () => $("services").scrollIntoView({ behavior: "smooth" });
+$("heroBook").addEventListener("click", toServices);
+$("visitBook").addEventListener("click", toServices);
+$("heroWork").addEventListener("click", () => $("work").scrollIntoView({ behavior: "smooth" }));
+
+/* ================= Home ================= */
+function renderHome() {
+  $("heroImg").src = IMG("1585747860715-2ba37e788b70", 1000);
+  const words = ["Fades", "Beards", "Hot towel shaves", "Kids cuts", "Book in Telegram"];
+  $("band").innerHTML = [...words, ...words, ...words, ...words].map((w) => `<span>${w}</span>`).join("");
+  $("svcList").innerHTML = SERVICES.map((s, i) => `
+    <button class="svc-row" data-id="${s.id}">
+      <span class="n">${pad(i + 1)}</span>
+      <span class="t">${s.name}${s.hot ? '<span class="hot">Top</span>' : ""}<small>${s.note} · ${s.min} min</small></span>
+      <span class="pr">$${s.price}</span><span class="ar">→</span>
+    </button>`).join("");
+  $("barbers").innerHTML = BARBERS.map((b) => `
+    <div class="barber"><img src="${IMG(b.img, 500)}" alt="${b.name}" loading="lazy"><span class="rate">${b.rate}</span>
+      <div class="info"><b>${b.name}</b><small>${b.role}</small></div></div>`).join("");
+  $("gallery").innerHTML = GALLERY.map(([id, cap]) =>
+    `<figure><img src="${IMG(id, 500)}" alt="${cap}" loading="lazy"><figcaption>${cap}</figcaption></figure>`).join("");
+  const card = ([who, barber, text]) => `<div class="review"><div class="stars">★★★★★</div><p>${text}</p>
+    <div class="who">${who} <small>· with ${barber}</small></div></div>`;
+  $("reviews").innerHTML = REVIEWS.map(card).join("") + REVIEWS.map(card).join("");   // doubled for a seamless loop
+}
+$("svcList").addEventListener("click", (e) => {
+  const r = e.target.closest(".svc-row"); if (!r) return;
+  state.service = Number(r.dataset.id); tap("medium"); setTimeout(() => go("when"), 120);
+});
+
+function countUp() {
+  document.querySelectorAll("[data-count]").forEach((el) => {
+    const target = +el.dataset.count, dec = +(el.dataset.dec || 0), suffix = el.dataset.suffix || "", t0 = performance.now() + 500;
+    const step = (t) => {
+      const k = Math.max(0, Math.min(1, (t - t0) / 1400)), v = target * (1 - Math.pow(1 - k, 3));
+      el.textContent = (dec ? v.toFixed(dec) : Math.round(v).toLocaleString("en-US")) + suffix;
+      if (k < 1) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  });
+}
+/* Reveal sections when they scroll into view */
+const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("seen"); io.unobserve(e.target); } }), { threshold: .12 });
+document.querySelectorAll(".reveal").forEach((el) => io.observe(el));
+
+/* ================= When: barber, day, time ================= */
+function renderWhen() {
+  const s = svc();
+  $("chosen").innerHTML = `<img src="${IMG(s.img, 160)}" alt=""><div><b>${s.name}</b><small>${s.min} min</small></div><span class="p">$${s.price}</span>`;
+  $("pickBarber").innerHTML = [{ name: "Any", any: true }, ...BARBERS].map((b) => `
+    <button class="pb ${state.barber === b.name ? "sel" : ""}" data-barber="${b.name}" aria-pressed="${state.barber === b.name}">
+      <span class="av">${b.any ? "<span>⚡</span>" : `<img src="${IMG(b.img, 160)}" alt="">`}</span>
+      <small>${b.any ? "Any" : b.name}</small></button>`).join("");
+  const today = new Date();
+  if (!state.day) for (let i = 0; i < DAYS; i++) {
+    const d = iso(new Date(today.getFullYear(), today.getMonth(), today.getDate() + i));
+    if (freeHours(d).length) { state.day = d; break; }
+  }
+  let html = "";
+  for (let i = 0; i < DAYS; i++) {
+    const d = new Date(today.getFullYear(), today.getMonth(), today.getDate() + i), dIso = iso(d), free = freeHours(dIso).length;
+    const wd = i === 0 ? "Today" : d.toLocaleDateString("en-US", { weekday: "short" });
+    html += `<button class="day ${state.day === dIso ? "sel" : ""}" data-day="${dIso}" ${free ? "" : "disabled"} aria-pressed="${state.day === dIso}"
+      aria-label="${d.toDateString()}${free ? "" : ", fully booked"}"><span class="wd">${wd}</span><span class="num">${d.getDate()}</span></button>`;
+  }
+  $("week").innerHTML = html;
+  renderSlots();
+}
+function renderSlots() {
+  const hours = state.day ? freeHours(state.day) : [];
+  if (!hours.length) { $("slots").innerHTML = `<div class="empty">No free time this week. New days open every morning.</div>`; return; }
+  const first = hours[0];
+  $("slots").innerHTML = `<div class="periods">` + PERIODS.map(([title, from, to]) => {
+    const hs = hours.filter((h) => h >= from && h < to); if (!hs.length) return "";
+    return `<div class="ptitle">${title}</div><div class="slots">${hs.map((h) => {
+      const t = `${pad(h)}:00`;
+      return `<button class="slot ${state.time === t ? "sel" : ""} ${h === first ? "hot" : ""}" data-time="${t}" aria-pressed="${state.time === t}">${t}</button>`;
+    }).join("")}</div>`;
+  }).join("") + `</div>`;
+}
+$("pickBarber").addEventListener("click", (e) => { const b = e.target.closest(".pb"); if (!b) return; state.barber = b.dataset.barber; tap(); renderWhen(); });
+$("week").addEventListener("click", (e) => { const d = e.target.closest(".day"); if (!d || d.disabled) return; state.day = d.dataset.day; state.time = null; tap(); renderWhen(); updateCta(); });
+$("slots").addEventListener("click", (e) => { const b = e.target.closest(".slot"); if (!b) return; state.time = b.dataset.time; tap(); renderSlots(); updateCta(); });
+
+/* ================= Details ================= */
+function renderDetails() {
+  const s = svc(), b = BARBERS.find((x) => x.name === state.barber);
+  $("ticket").innerHTML = `<img src="${IMG(s.img, 700)}" alt="">
+    <div class="tk-top">${b ? `<img class="bimg" src="${IMG(b.img, 160)}" alt="">` : ""}
+      <div><div class="name">${s.name}</div><div class="min">${s.min} min · ${b ? "with " + b.name : "first free barber"}</div></div></div>
+    <div class="tk-bottom"><div><small>Date</small><b>${fmtDay(state.day)}</b></div>
+      <div><small>Time</small><b>${state.time}</b></div><div><small>Price</small><b class="price">$${s.price}</b></div></div>`;
+}
+const validPhone = (v) => /^\+?[\d\s\-()]{7,20}$/.test(v.trim());
+$("name").addEventListener("input", updateCta);
+$("phone").addEventListener("input", updateCta);
+
+/* ================= Main button ================= */
+function updateCta() {
+  let text = "", ready = false, show = true;
+  if (state.screen === "when") { ready = !!state.time; text = ready ? `Continue · ${state.time}` : "Pick a time"; }
+  else if (state.screen === "details") {
+    const nameOk = $("name").value.trim().length >= 2, phoneOk = validPhone($("phone").value);
+    ready = nameOk && phoneOk; text = !nameOk ? "Add your name" : !phoneOk ? "Add your phone" : `Book for $${svc().price}`;
+  } else show = false;
+  $("bar").classList.toggle("hidden", !show);
+  $("cta").textContent = text; $("cta").disabled = !ready; $("cta").classList.toggle("ready", ready);
+  if (inTG) {
+    if (!show) { tg.MainButton.hide(); return; }
+    tg.MainButton.setParams({ text: text.toUpperCase(), is_visible: true, is_active: ready,
+      color: ready ? "#D6F94B" : "#1A2453", text_color: ready ? "#0B1029" : "#A3A9CF" });
+  }
+}
+function next() {
+  if (state.screen === "when" && state.time) go("details");
+  else if (state.screen === "details" && !$("cta").disabled) submit();
+}
+$("cta").addEventListener("click", next);
+
+function submit() {
+  const s = svc();
+  const payload = { service_id: s.id, barber: state.barber, day: state.day, time: state.time,
+    name: $("name").value.trim(), phone: $("phone").value.trim() };
+  if (inTG) { tg.HapticFeedback.notificationOccurred("success"); tg.sendData(JSON.stringify(payload)); return; }
+  $("doneText").textContent = `${s.name} · ${fmtDay(state.day)} at ${state.time}`;
+  go("done");
+}
+
+/* ================= Telegram integration ================= */
+if (inTG) {
+  document.body.classList.add("in-tg");
+  tg.ready(); tg.expand();
+  tg.setHeaderColor("#0B1029"); tg.setBackgroundColor("#0B1029");
+  if (tg.setBottomBarColor) tg.setBottomBarColor("#0B1029");
+  tg.MainButton.onClick(next); tg.BackButton.onClick(back);
+  const u = tg.initDataUnsafe && tg.initDataUnsafe.user;
+  if (u && u.first_name) $("name").value = u.first_name;
+  if (tg.isVersionAtLeast && tg.isVersionAtLeast("6.9")) {
+    $("useNum").hidden = false;
+    $("useNum").addEventListener("click", () => tg.requestContact((ok, res) => {
+      const num = ok && res && res.responseUnsafe && res.responseUnsafe.contact && res.responseUnsafe.contact.phone_number;
+      if (num) { $("phone").value = num.startsWith("+") ? num : "+" + num; updateCta(); }
+    }));
+  }
+}
+
+renderHome(); countUp(); updateCta();
+</script>
+</body>
+</html>
